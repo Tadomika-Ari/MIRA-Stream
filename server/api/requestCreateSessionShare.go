@@ -13,7 +13,7 @@ type SessionRequest struct {
 	url string
 }
 
-func CreateSession(cfg core.Conf) error {
+func RequestCreateSession(cfg core.Conf) error {
 	http.HandleFunc("/api/sessionshare/create", func(w http.ResponseWriter, r *http.Request) {
 		setCORSHeaders(w, r)
 		if r.Method == http.MethodOptions {
