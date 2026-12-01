@@ -10,7 +10,7 @@ import (
 )
 
 
-func RequestCreateRoom(cfg core.Conf) error {
+func RequestCreateRoom(cfg *core.Conf) error {
 	http.HandleFunc("/api/room/create", func(w http.ResponseWriter, r *http.Request) {
 		setCORSHeaders(w, r)
 		if r.Method == http.MethodOptions {
@@ -18,12 +18,14 @@ func RequestCreateRoom(cfg core.Conf) error {
 			return
 		}
 		var request session.RequestCreateRoom
-		var result core.Room
-		result, err := session.CreateRoom(cfg, request)
-
 		switch r.Method {
-		case http.MethodGet:
+		case http.MethodPost:
 			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			result, err := session.CreateRoom(cfg, request)
 			if err != nil {
 				w.WriteHeader(http.StatusInternalServerError)
 			}
