@@ -58,7 +58,7 @@ func main() {
 		}
 		if rep == "start" && cfg.StartStatut == 0 {
 			cfg.StartStatut = 1
-			go api.SimpleHost(cfg)
+			go api.SimpleHost(&cfg)
 			continue
 		}
 		if rep == "test" {
@@ -82,6 +82,10 @@ func main() {
 		}
 		if rep == "all_users" {
 			sql.GetAllUsersSQL()
+			continue
+		}
+		if rep == "all_rooms" {
+			sessionshare.AllRoom(cfg)
 			continue
 		}
 		if rep == "status" {

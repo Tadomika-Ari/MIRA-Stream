@@ -16,7 +16,7 @@ var upgrader = websocket.Upgrader{
     },
 }
 
-func WebSocketRoomControl(cfg core.Conf) error {
+func WebSocketRoomControl(cfg *core.Conf) error {
 	http.HandleFunc("/api/sessionshare/{id}/control", func(w http.ResponseWriter, r *http.Request) {
 		setCORSHeaders(w, r)
 		id, err := strconv.Atoi(r.PathValue("id"))
@@ -24,6 +24,7 @@ func WebSocketRoomControl(cfg core.Conf) error {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
+		fmt.Println(id)
 		if session.PingRoom(cfg, id) == false {
 			w.WriteHeader(http.StatusNotFound)
 			return 
