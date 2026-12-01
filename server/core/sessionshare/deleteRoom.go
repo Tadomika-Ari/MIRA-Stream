@@ -5,12 +5,12 @@ import (
 	core "server/server/core"
 )
 
-type requestDeleteRoom struct {
+type RequestDeleteRoom struct {
 	user string
 	roomId int
 }
 
-func DeleteRoom(cfg core.Conf, request requestDeleteRoom) (error) {
+func DeleteRoom(cfg core.Conf, request RequestDeleteRoom) (error) {
 	for i, roomCheck := range cfg.SessionShare.Room {
 		if roomCheck.Id != request.roomId {
 			continue

@@ -5,20 +5,20 @@ import (
 	core "server/server/core"
 )
 
-type room struct {
+type Room struct {
 	id int
 	roomName string
 	owner string
 	maxPlace int
 }
 
-type requestCreateRoom struct {
+type RequestCreateRoom struct {
 	roomName string
 	user string
 	maxPlace int
 }
 
-func CreateRoom(cfg core.Conf, request requestCreateRoom) (core.Room, error) {
+func CreateRoom(cfg core.Conf, request RequestCreateRoom) (core.Room, error) {
 	var room core.Room
 	room.Id = rand.IntN(9999)
 	if request.maxPlace == 0 {
