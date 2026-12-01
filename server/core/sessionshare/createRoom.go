@@ -6,28 +6,29 @@ import (
 )
 
 type Room struct {
-	id int
-	roomName string
-	owner string
-	maxPlace int
+	Id int
+	RoomName string
+	Owner string
+	MaxPlace int
 }
 
 type RequestCreateRoom struct {
-	roomName string
-	user string
-	maxPlace int
+	RoomName string `json:"roomname"`
+	User string		`json:"user"`
+	MaxPlace int	`json:"maxplace"`
 }
 
-func CreateRoom(cfg core.Conf, request RequestCreateRoom) (core.Room, error) {
+func CreateRoom(cfg *core.Conf, request RequestCreateRoom) (core.Room, error) {
 	var room core.Room
 	room.Id = rand.IntN(9999)
-	if request.maxPlace == 0 {
+	if request.MaxPlace == 0 {
 		room.MaxPlace = 2
 	} else {
-		room.MaxPlace = request.maxPlace
+		room.MaxPlace = request.MaxPlace
 
 	}
-	room.Owner = request.user
+	room.RoomName = request.RoomName
+	room.Owner = request.User
 	cfg.SessionShare.Room = append(cfg.SessionShare.Room, room)
 	return room, nil
 }
