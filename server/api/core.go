@@ -22,9 +22,11 @@ func SimpleHost(cfg srv.Conf) {
 	RequestUserAnime(cfg)					// Get personal list for check favorite anime
 	RequestAddFavoriteAnime(cfg)			// Add anime in favorite 
 	RequestDeleteFavoriteAnime(cfg)			// Remove anime in favorite list
-	RequestCreateSession(cfg)				// Create and expose server for SessionShare
+	RequestStartSession(cfg)				// Create and expose server for SessionShare
 	RequestStopSession(cfg)					// Stop Session Share
-	RequestSessionControl(cfg)
+	WebSocketRoomControl(cfg)
+	RequestDeleteRoom(cfg)
+	RequestCreateRoom(cfg)
 
 	fmt.Println("API lancer")
 	port = ":" + fmt.Sprintf("%d", cfg.Server.Port)

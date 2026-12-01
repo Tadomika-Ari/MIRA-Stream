@@ -16,7 +16,7 @@ var upgrader = websocket.Upgrader{
     },
 }
 
-func RequestSessionControl(cfg core.Conf) error {
+func WebSocketRoomControl(cfg core.Conf) error {
 	http.HandleFunc("/api/sessionshare/{id}/control", func(w http.ResponseWriter, r *http.Request) {
 		setCORSHeaders(w, r)
 		id, err := strconv.Atoi(r.PathValue("id"))
