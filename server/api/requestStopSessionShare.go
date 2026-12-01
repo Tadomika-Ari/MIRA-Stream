@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"fmt"
 
 	core "server/server/core"
 	session "server/server/core/sessionshare"
@@ -14,9 +15,9 @@ func RequestStopSession(cfg core.Conf) error {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		url, err := session.CreateSession(cfg)
-		if url == "" || err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
+		if cfg.SessionShare.OnInternet == false {
+			w.WriteHeader(http.StatusForbidden)
+			fmt.Println("SessionShare on internet is false. Check your config file")
 			return
 		}
 		if cfg.SessionShare.SessionShareUrl == "" {
@@ -25,7 +26,6 @@ func RequestStopSession(cfg core.Conf) error {
 		}
 		switch r.Method {
 		case http.MethodGet:
-
 			if err := session.StopSession(cfg); err != nil {
 				w.WriteHeader(http.StatusInternalServerError)
 				return 

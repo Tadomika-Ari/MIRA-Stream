@@ -20,6 +20,11 @@ func RequestStartSession(cfg core.Conf) error {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
+		if cfg.SessionShare.OnInternet == false {
+			w.WriteHeader(http.StatusForbidden)
+			fmt.Println("SessionShare on internet is false. Check your config file")
+			return
+		}
 		var request SessionRequest
 		url, err := session.CreateSession(cfg)
 		if url == "" || err != nil {
