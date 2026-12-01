@@ -34,11 +34,12 @@ type conf struct {
 		Users []UserConfig `toml:"users"`
 	} `toml:"management"`
 	SessionShare struct {
+		OnInternet bool 	`toml:"on_internet"`
 		Ctx	context.Context
 		CancelFunction context.CancelFunc
 		SessionShareUrl string 
 		Room []Room
-	}
+	} `toml:"sessionshare"`
 }
 
 type Conf = conf

@@ -7,6 +7,9 @@ database = "database/database.db"
 video_f = "test-folder"
 webtoon_f = "test"
 
+[sessionshare]
+on_internet = false
+
 [management]
 [[management.users]]
 name = "admin"
