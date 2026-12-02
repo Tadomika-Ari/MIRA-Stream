@@ -19,27 +19,27 @@ type Room struct {
 }
 
 type conf struct {
-	Folder struct {
-		VideoF   string `toml:"video_f"`
-		WebtoonF string `toml:"webtoon_f"`
-	} `toml:"folder"`
 	Server struct {
 		Port     int    `toml:"port"`
 		Host     string `toml:"host"`
 		Database string `toml:"database"`
 	} `toml:"server"`
-	Path        string
-	StartStatut int
+	Folder struct {
+		VideoF   string `toml:"video_f"`
+		WebtoonF string `toml:"webtoon_f"`
+	} `toml:"folder"`
+	Path        string	`toml:"-"`
+	StartStatut int		`toml:"-"`
+	SessionShare struct {
+		OnInternet bool 	`toml:"on_internet"`
+		Ctx	context.Context `toml:"-"`
+		CancelFunction context.CancelFunc 	`toml:"-"`
+		SessionShareUrl string 			  	`toml:"-"`
+		Room []Room						  	`toml:"-"`
+	} `toml:"sessionshare"`
 	Management  struct {
 		Users []UserConfig `toml:"users"`
 	} `toml:"management"`
-	SessionShare struct {
-		OnInternet bool 	`toml:"on_internet"`
-		Ctx	context.Context
-		CancelFunction context.CancelFunc
-		SessionShareUrl string 
-		Room []Room
-	} `toml:"sessionshare"`
 }
 
 type Conf = conf
