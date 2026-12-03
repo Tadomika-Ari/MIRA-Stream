@@ -14,7 +14,7 @@ type request_delete_user struct {
 	AllUser []sql.UserConfig `json:"all_user"`
 }
 
-func RequestDeleteUser(cfg srv.Conf) {
+func RequestDeleteUser(cfg *srv.Conf) {
 	http.HandleFunc("/api/user/delete/{userName}", func(w http.ResponseWriter, r *http.Request) {
 		setCORSHeaders(w, r)
 
@@ -28,7 +28,7 @@ func RequestDeleteUser(cfg srv.Conf) {
 
 			userName := r.PathValue("userName")
 			fmt.Println("SUPPRESSION RECU : ", userName)
-			list_user := sql.DeleteUser(userName)
+			list_user := sql.DeleteUser(userName, cfg)
 
 			var request_list request_delete_user
 

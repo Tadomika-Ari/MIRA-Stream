@@ -23,9 +23,3 @@
     description = "juste toto"
     pp = "default"
     nsfw = false
-
-  [[management.users]]
-    name = "kora"
-    description = "just a test"
-    pp = "default"
-    nsfw = false

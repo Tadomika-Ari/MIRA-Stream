@@ -15,7 +15,7 @@ func SimpleHost(cfg *srv.Conf) {
 	RequestLibrary(*cfg) 					// create library
 	RequestAnilist(*cfg) 					// get info api Anilist
 	RequestLogin(*cfg)						// send all user for login
-	RequestDeleteUser(*cfg)					// delete user
+	RequestDeleteUser(cfg)					// delete user
 	RequestAddUser(cfg)					// add user
 	RequestPPUser(*cfg)						// Take image user
 	RequestUser(*cfg)						// Get user info
