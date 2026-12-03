@@ -16,6 +16,11 @@ var upgrader = websocket.Upgrader{
     },
 }
 
+type roomControl struct {
+	Action string 	`json:"action"`
+	Time float64	`json:"time"`
+}
+
 func WebSocketRoomControl(cfg *core.Conf) error {
 	http.HandleFunc("/api/sessionshare/{id}/control", func(w http.ResponseWriter, r *http.Request) {
 		setCORSHeaders(w, r)
@@ -38,14 +43,11 @@ func WebSocketRoomControl(cfg *core.Conf) error {
 		// Listen for incoming messages
 		for {
 			// Read message from the client
-			_, message, err := conn.ReadMessage()
-			if err != nil {
-				fmt.Println("Error reading message:", err)
-				break
-			}
-			fmt.Printf("Received: %s\\n", message)
-			if err := conn.WriteMessage(websocket.TextMessage, message); err != nil {
-				fmt.Println("Error writing message:", err)
+			var mess roomControl
+			err = conn.ReadJSON(&mess)
+			fmt.Println(mess.Action, mess.Time)
+			if err := conn.WriteJSON(mess); err != nil {
+				fmt.Println("Error write json", err)
 				break
 			}
 		}
