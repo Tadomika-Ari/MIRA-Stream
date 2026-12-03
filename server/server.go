@@ -42,7 +42,7 @@ func ServerStart() Conf {
 		log.Fatalf("error add biblio in database")
 	}
 	for _, user := range cfg.Management.Users {
-		err = sql.InitUsersSQL(user.Name, user.Name, user.Description, user.PP, user.NSFW)
+		err = sql.InitUsersSQL(user.Name, user.Name, user.Description, user.IsAdmin, user.PP, user.NSFW)
 		if err != nil {
 			log.Fatalf("Error with add first user")
 		}

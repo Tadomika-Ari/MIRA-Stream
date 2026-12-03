@@ -36,6 +36,12 @@ func DeleteUser(name string, cfg *core.Conf) []UserConfig {
 		fmt.Println("Admin delete cancel")
 		return nil
 	}
+	for _, tmpUser := range cfg.Management.Users {
+		if name == tmpUser.Name && tmpUser.IsAdmin == true {
+			fmt.Println("Admin permission detected. Delete user in config file")
+			return nil
+		}
+	}
 	path, err := GetDatabasePath()
 	if err != nil {
 		fmt.Println("ERROR with get database path ")

@@ -15,11 +15,13 @@
   [[management.users]]
     name = "admin"
     description = "profil admin"
+    is_admin = true
     pp = "config/users/tea-girl.png"
     nsfw = true
 
   [[management.users]]
     name = "toto"
     description = "juste toto"
+    is_admin = false
     pp = "default"
     nsfw = false

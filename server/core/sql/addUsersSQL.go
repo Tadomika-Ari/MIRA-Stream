@@ -44,9 +44,9 @@ func AddUsersSQL(name string, password string, cfg *core.Conf) error {
 	}
 	defer db.Close()
 	_, err = db.Exec(`
-		INSERT OR IGNORE INTO users (account, description, pp, nsfw) 
-		VALUES (?, ?, ?, ?)
-	`, name, "just a test", "default", "true")
+		INSERT OR IGNORE INTO users (account, description, isAdmin, pp, nsfw) 
+		VALUES (?, ?, ?, ?, ?)
+	`, name, "just a test", "false", "default", "false")
 	addUsersConf(name, cfg)
 	return nil
 }
