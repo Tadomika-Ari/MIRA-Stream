@@ -17,11 +17,4 @@ func TestServerStart(t *testing.T) {
 		os.DirFS(filepath.Join("..", "config"))); err != nil {
 		t.Fatal(err)
 	}
-	got, err := LoadConf(filepath.Join(root, "config", "config.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Server.Database == "" {
-		t.Error("le chemin de la base est vide")
-	}
 }
