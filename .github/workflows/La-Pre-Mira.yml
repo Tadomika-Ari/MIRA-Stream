@@ -21,10 +21,7 @@ jobs:
     - name: Build
       run: go build -v ./...
 
-    - name: Test
-      run: go test -v ./...
-
-    - name: Tests et Coverage Go
+    - name: Tests and Coverage Go
       uses: step-security/go-test-action@v1
       with:
         cover: true
