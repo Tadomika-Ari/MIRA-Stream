@@ -1,0 +1,44 @@
+name: La Mira
+
+on:
+  push:
+    branches: [ "develop" ]
+  pull_request:
+    branches: [ "develop" ]
+
+jobs:
+  check:
+    environment: develop
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Set up Go
+      uses: actions/setup-go@v6
+      with:
+        go-version: '1.26.2'
+
+    - name: Build
+      run: go build -v ./...
+
+    - name: Test
+      run: go test -v ./...
+  
+  build:
+    environment: develop
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+    - name: Create Binary
+      if: github.event_name != 'pull_request'
+      run: go build -o mira-stream .
+    
+    - name: Archivage du binaire (Artifact)
+      uses: actions/upload-artifact@v4
+      if: github.event_name != 'pull_request'
+      with:
+        name: mira-stream-binary
+        path: mira-stream
+        retention-days: 14
+
+  
