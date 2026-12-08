@@ -23,7 +23,13 @@ jobs:
 
     - name: Test
       run: go test -v ./...
-  
+
+    - name: Tests et Coverage Go
+      uses: step-security/go-test-action@v1
+      with:
+        cover: true
+        testArguments: './server/...'
+
   build:
     environment: develop
     runs-on: ubuntu-latest
