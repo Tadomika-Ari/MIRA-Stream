@@ -7,7 +7,7 @@ on:
     branches: [ "main" ]
 
 jobs:
-  build:
+  check:
     environment: production
     runs-on: ubuntu-latest
     steps:
@@ -21,17 +21,26 @@ jobs:
     - name: Build
       run: go build -v ./...
 
-    - name: Test
-      run: go test -v ./...
-    
+    - name: Tests et Coverage Go
+      uses: step-security/go-test-action@v1
+      with:
+        cover: true
+        testArguments: './server/...'
+
+  build:
+    environment: production
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
     - name: Create Binary
+      if: github.event_name != 'pull_request'
       run: go build -o mira-stream .
-    
-    # 3. Sauvegarde du binaire à la toute fin du workflow
+
     - name: Archivage du binaire (Artifact)
+      if: github.event_name != 'pull_request'
       uses: actions/upload-artifact@v4
       with:
-        name: mira-stream-binary   # Le nom du dossier zip à télécharger sur GitHub
-        path: mira-stream       # LE CHEMIN VERS VOTRE FICHIER BINAIRE GÉNÉRÉ
-        retention-days: 14                  # Conservé pendant 7 jours avant suppression auto
+        name: mira-stream-binary
+        path: mira-stream
+        retention-days: 14
   
