@@ -32,6 +32,13 @@ jobs:
     runs-on: ubuntu-latest
     needs: check
     steps:
+    - uses: actions/checkout@v6
+
+    - name: Set up Go
+      uses: actions/setup-go@v6
+      with:
+        go-version: '1.26.2'
+
     - name: Create Binary
       if: github.event_name != 'pull_request'
       run: go build -o mira-stream .
