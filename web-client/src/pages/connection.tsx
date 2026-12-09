@@ -30,8 +30,18 @@ export default function LoginPage() {
   const [favoriteNames, setFavoriteNames] = useState<string[]>([])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
-  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null)
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('mira-stream-selected-user') || 'null')
+    } catch {
+      return null
+    }
+  })
   const navigate = useNavigate()
+  useEffect(() => {
+    if (selectedUser) sessionStorage.setItem('mira-stream-selected-user', JSON.stringify(selectedUser))
+    else sessionStorage.removeItem('mira-stream-selected-user')
+  }, [selectedUser])
   const loadBiblio = async () => {
     try {
       setLoading(true)
@@ -170,6 +180,7 @@ export default function LoginPage() {
         <nav aria-label="Navigation principale" className="mt-[68px] grid gap-1.5">
           <button className="group flex cursor-pointer items-center gap-3.5 rounded-lg border-0 bg-[#191c29] px-[13px] py-3 text-left text-[13px] font-medium text-white" type="button"><span className="w-[18px] text-center text-lg text-[#ffb85c]">⌂</span> Accueil</button>
           <button className="group flex cursor-pointer items-center gap-3.5 rounded-lg border-0 bg-transparent px-[13px] py-3 text-left text-[13px] font-medium text-[#8c91a3] hover:bg-[#191c29] hover:text-white" type="button" onClick={() => document.getElementById('library')?.scrollIntoView({ behavior: 'smooth' })}><span className="w-[18px] text-center text-lg text-[#777d91]">▦</span> Ma bibliothèque</button>
+          <button className="group flex cursor-pointer items-center gap-3.5 rounded-lg border-0 bg-transparent px-[13px] py-3 text-left text-[13px] font-medium text-[#8c91a3] hover:bg-[#191c29] hover:text-white" type="button" onClick={() => navigate('/session-share')}><span className="grid w-[18px] place-items-center text-[#777d91] group-hover:text-[#ffb85c]" aria-hidden="true"><svg viewBox="0 0 24 24" className="size-[17px]" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M15 14a4.5 4.5 0 0 1 5.5 4"/></svg></span> Session Share</button>
           <a className="flex items-center gap-3.5 rounded-lg px-[13px] py-3 text-[13px] font-medium text-[#8c91a3] no-underline hover:bg-[#191c29] hover:text-white" href="https://github.com/Tadomika-Ari/MIRA-Stream" target="_blank" rel="noreferrer"><span className="w-[18px] text-center text-lg text-[#777d91]">◌</span> Projet GitHub</a>
         </nav>
         <div className="mt-auto text-[9px] leading-[1.8] tracking-[.2em] text-[#424756]"><span className="block text-[8px] text-[#696e7c]"></span>
