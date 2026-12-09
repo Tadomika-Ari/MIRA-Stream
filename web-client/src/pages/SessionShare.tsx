@@ -87,6 +87,19 @@ export default function SessionShare() {
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data)
+        if (message.action === 'source' && typeof message.source === 'string') {
+          const currentFile = new URLSearchParams(window.location.search).get('file') || ''
+          if (message.source !== currentFile) {
+            playerRef.current?.pause()
+            setSearchParams((current) => {
+              const next = new URLSearchParams(current)
+              if (message.source) next.set('file', message.source)
+              else next.delete('file')
+              return next
+            }, { replace: true })
+          }
+          return
+        }
         const player = playerRef.current
         if (!player || typeof message.time !== 'number') return
         applyingRemote.current = true
@@ -122,8 +135,9 @@ export default function SessionShare() {
     if (applyingRemote.current) return
     const socket = socketRef.current
     if (!socket || socket.readyState !== WebSocket.OPEN) return
-    socket.send(JSON.stringify({ action, time }))
-  }, [])
+    const source = selectedFile
+    socket.send(JSON.stringify({ action, time, source }))
+  }, [selectedFile])
 
   const handlePlayer = useCallback((player: PlyrController | null) => {
     playerRef.current = player
@@ -134,6 +148,11 @@ export default function SessionShare() {
     if (path) next.set('file', path)
     else next.delete('file')
     setSearchParams(next, { replace: Boolean(roomId) })
+
+    const socket = socketRef.current
+    if (roomId && socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ action: 'source', source: path }))
+    }
   }
 
   const createRoom = async (event: FormEvent<HTMLFormElement>) => {

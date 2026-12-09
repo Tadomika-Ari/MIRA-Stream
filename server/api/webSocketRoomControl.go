@@ -45,6 +45,7 @@ var upgrader = websocket.Upgrader{
 type roomControl struct {
 	Action string  `json:"action"`
 	Time   float64 `json:"time"`
+	Source string  `json:"source"`
 }
 
 // Client is a middleman between the websocket connection and the hub.
