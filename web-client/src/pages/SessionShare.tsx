@@ -17,8 +17,21 @@ function readProfile(): UserProfile | null {
   }
 }
 
-function getWebSocketBase() {
-  return getApiBase().replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:')
+function buildSessionApiBase(host: string, port: string) {
+  const trimmedHost = host.trim()
+  if (!trimmedHost) return getApiBase()
+
+  const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:'
+  const address = /^https?:\/\//i.test(trimmedHost) ? trimmedHost : `${protocol}//${trimmedHost}`
+  const url = new URL(address)
+  const trimmedPort = port.trim()
+  if (trimmedPort) {
+    if (!/^\d+$/.test(trimmedPort) || Number(trimmedPort) < 1 || Number(trimmedPort) > 65535) {
+      throw new Error('Le port doit être un nombre compris entre 1 et 65535.')
+    }
+    url.port = trimmedPort
+  }
+  return url.toString().replace(/\/$/, '')
 }
 
 function getEpisodes(items: LibraryItem[]): Episode[] {
@@ -38,6 +51,10 @@ export default function SessionShare() {
   const [roomName, setRoomName] = useState('')
   const [maxPlace, setMaxPlace] = useState(2)
   const [joinId, setJoinId] = useState('')
+  const [sessionHost, setSessionHost] = useState(() => sessionStorage.getItem('mira-stream-session-host') || '')
+  const [sessionPort, setSessionPort] = useState(() => sessionStorage.getItem('mira-stream-session-port') || '')
+  const [activeSessionHost, setActiveSessionHost] = useState(() => sessionStorage.getItem('mira-stream-session-host') || '')
+  const [activeSessionPort, setActiveSessionPort] = useState(() => sessionStorage.getItem('mira-stream-session-port') || '')
   const [loadingLibrary, setLoadingLibrary] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -50,11 +67,12 @@ export default function SessionShare() {
 
   const episodes = useMemo(() => getEpisodes(library), [library])
   const selectedFile = searchParams.get('file') || ''
-  const videoSrc = selectedFile ? `${getApiBase()}/api/video/${encodeURIComponent(selectedFile)}` : ''
+  const sessionApiBase = useMemo(() => buildSessionApiBase(activeSessionHost, activeSessionPort), [activeSessionHost, activeSessionPort])
+  const videoSrc = selectedFile ? `${sessionApiBase}/api/video/${encodeURIComponent(selectedFile)}` : ''
 
   useEffect(() => {
     let active = true
-    fetch(`${getApiBase()}/biblio`)
+    fetch(`${sessionApiBase}/biblio`)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         return response.json()
@@ -69,7 +87,7 @@ export default function SessionShare() {
         if (active) setLoadingLibrary(false)
       })
     return () => { active = false }
-  }, [])
+  }, [sessionApiBase])
 
   useEffect(() => {
     if (!roomId) {
@@ -79,7 +97,7 @@ export default function SessionShare() {
     let active = true
     setStatus('connecting')
     setError('')
-    const socket = new WebSocket(`${getWebSocketBase()}/api/sessionshare/${encodeURIComponent(roomId)}/control`)
+    const socket = new WebSocket(`${sessionApiBase.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:')}/api/sessionshare/${encodeURIComponent(roomId)}/control`)
     socketRef.current = socket
     socket.onopen = () => { if (active) setStatus('connected') }
     socket.onclose = () => { if (active) setStatus('disconnected') }
@@ -119,7 +137,7 @@ export default function SessionShare() {
       if (syncTimer.current) clearTimeout(syncTimer.current)
       applyingRemote.current = false
     }
-  }, [roomId])
+  }, [roomId, sessionApiBase])
 
   useEffect(() => {
     if (!roomId) return
@@ -162,7 +180,7 @@ export default function SessionShare() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(`${getApiBase()}/api/room/create`, {
+      const response = await fetch(`${sessionApiBase}/api/room/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomname: roomName.trim(), user: profile.name, maxplace: maxPlace }),
@@ -185,6 +203,15 @@ export default function SessionShare() {
     event.preventDefault()
     const id = joinId.trim()
     if (!/^\d+$/.test(id)) return setError('L’identifiant du salon doit être numérique.')
+    try {
+      buildSessionApiBase(sessionHost, sessionPort)
+      sessionStorage.setItem('mira-stream-session-host', sessionHost.trim())
+      sessionStorage.setItem('mira-stream-session-port', sessionPort.trim())
+      setActiveSessionHost(sessionHost.trim())
+      setActiveSessionPort(sessionPort.trim())
+    } catch (configurationError) {
+      return setError(configurationError instanceof Error ? configurationError.message : 'Adresse du serveur Session Share invalide.')
+    }
     setError('')
     navigate(`/session-share/${id}`)
   }
@@ -194,7 +221,7 @@ export default function SessionShare() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(`${getApiBase()}/api/room/delete`, {
+      const response = await fetch(`${sessionApiBase}/api/room/delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user: profile.name, roomid: Number(roomId) }),
@@ -280,7 +307,19 @@ export default function SessionShare() {
               <div className="grid content-start gap-5">
                 <section className="rounded-xl border border-[#252b3b] bg-[#111521] p-6 max-[560px]:p-4">
                   <p className="mb-2 text-[10px] font-bold tracking-[.2em] text-[#9fa9c0]">DÉJÀ INVITÉ ?</p><h3 className="m-0 font-['Space_Grotesk'] text-xl font-semibold text-white">Rejoindre un salon</h3>
-                  <form className="mt-5 flex gap-2 max-[500px]:flex-col" onSubmit={joinRoom}><input inputMode="numeric" pattern="[0-9]+" required value={joinId} onChange={(event) => setJoinId(event.target.value)} placeholder="Identifiant du salon" className="min-w-0 flex-1 rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" /><button type="submit" className="rounded-md border border-[#343b4d] bg-[#1a1e2b] px-4 py-3 text-sm font-semibold text-white hover:border-[#ffb85c]">Rejoindre</button></form>
+                  <p className="mt-2 text-xs leading-5 text-[#8990a1]">URL et port facultatifs : laissez-les vides pour utiliser le serveur sélectionné sur l’accueil. Ce réglage ne change pas le serveur des autres pages.</p>
+                  <form className="mt-5 grid gap-3" onSubmit={joinRoom}>
+                    <label className="grid gap-1.5 text-xs text-[#b8bdca]">URL ou hôte du serveur de salon
+                      <input value={sessionHost} onChange={(event) => setSessionHost(event.target.value)} placeholder="https://mon-ami.example ou bore.pub" className="min-w-0 rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" />
+                    </label>
+                    <label className="grid max-w-[180px] gap-1.5 text-xs text-[#b8bdca]">Port (optionnel)
+                      <input inputMode="numeric" value={sessionPort} onChange={(event) => setSessionPort(event.target.value)} placeholder="8000" className="rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" />
+                    </label>
+                    <div className="flex gap-2 max-[500px]:flex-col">
+                      <input inputMode="numeric" pattern="[0-9]+" required value={joinId} onChange={(event) => setJoinId(event.target.value)} placeholder="Identifiant du salon" className="min-w-0 flex-1 rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" />
+                      <button type="submit" className="rounded-md border border-[#343b4d] bg-[#1a1e2b] px-4 py-3 text-sm font-semibold text-white hover:border-[#ffb85c]">Rejoindre</button>
+                    </div>
+                  </form>
                 </section>
                 <section className="rounded-xl border border-[#463b28] bg-[#211b14] p-5 text-xs leading-[1.7] text-[#c2b59f]"><strong className="block text-[#ffca82]">À savoir</strong><p className="mb-0 mt-2">Le salon et les commandes de lecture dépendent du serveur MIRA configuré. L’accès depuis Internet nécessite aussi un tunnel actif et un serveur capable de relayer les commandes entre participants.</p></section>
               </div>
