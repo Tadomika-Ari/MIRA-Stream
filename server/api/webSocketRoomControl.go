@@ -1,16 +1,17 @@
 package api
 
 import (
-	"fmt"
-	"net/http"
-	"github.com/gorilla/websocket"
-	"strconv"
 	"bytes"
+	"fmt"
 	"log"
+	"net/http"
+	"strconv"
 	"time"
 
-	session "server/server/core/sessionshare"
+	"github.com/gorilla/websocket"
+
 	core "server/server/core"
+	session "server/server/core/sessionshare"
 )
 
 const (
@@ -35,11 +36,15 @@ var (
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
+	CheckOrigin: func(r *http.Request) bool {
+		origin := r.Header.Get("Origin")
+		return origin == "" || origin == "http://localhost:5173" || origin == "http://localhost:5174"
+	},
 }
 
 type roomControl struct {
-	Action string 	`json:"action"`
-	Time float64	`json:"time"`
+	Action string  `json:"action"`
+	Time   float64 `json:"time"`
 }
 
 // Client is a middleman between the websocket connection and the hub.
@@ -125,7 +130,6 @@ func (c *Client) writePump() {
 	}
 }
 
-
 func WebSocketRoomControl(cfg *core.Conf) error {
 	hub := newHub()
 	go hub.run()
@@ -139,7 +143,7 @@ func WebSocketRoomControl(cfg *core.Conf) error {
 		fmt.Println(id)
 		if session.PingRoom(cfg, id) == false {
 			w.WriteHeader(http.StatusNotFound)
-			return 
+			return
 		}
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
