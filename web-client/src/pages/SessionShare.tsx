@@ -61,6 +61,7 @@ export default function SessionShare() {
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [roomInfo, setRoomInfo] = useState<RoomInfo | null>(null)
   const socketRef = useRef<WebSocket | null>(null)
+  const socketTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const playerRef = useRef<PlyrController | null>(null)
   const applyingRemote = useRef(false)
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -99,9 +100,30 @@ export default function SessionShare() {
     setError('')
     const socket = new WebSocket(`${sessionApiBase.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:')}/api/sessionshare/${encodeURIComponent(roomId)}/control`)
     socketRef.current = socket
-    socket.onopen = () => { if (active) setStatus('connected') }
-    socket.onclose = () => { if (active) setStatus('disconnected') }
-    socket.onerror = () => { if (active) setStatus('error') }
+    socketTimeoutRef.current = setTimeout(() => {
+      if (!active || socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CLOSED) return
+      setStatus('error')
+      setError('Le salon est hors ligne ou inaccessible. Vérifiez l’URL, le port et le tunnel Internet, puis réessayez.')
+      socket.close()
+    }, 8000)
+    socket.onopen = () => {
+      if (socketTimeoutRef.current) clearTimeout(socketTimeoutRef.current)
+      if (active) setStatus('connected')
+    }
+    socket.onclose = () => {
+      if (socketTimeoutRef.current) clearTimeout(socketTimeoutRef.current)
+      if (active) {
+        setStatus('disconnected')
+        setError('Le salon est hors ligne ou la connexion a été interrompue. Vérifiez l’URL, le port et le tunnel Internet.')
+      }
+    }
+    socket.onerror = () => {
+      if (socketTimeoutRef.current) clearTimeout(socketTimeoutRef.current)
+      if (active) {
+        setStatus('error')
+        setError('Impossible de joindre le salon. Il est peut-être hors ligne : vérifiez l’URL, le port et le tunnel Internet.')
+      }
+    }
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data)
@@ -132,6 +154,7 @@ export default function SessionShare() {
     }
     return () => {
       active = false
+      if (socketTimeoutRef.current) clearTimeout(socketTimeoutRef.current)
       socket.close()
       if (socketRef.current === socket) socketRef.current = null
       if (syncTimer.current) clearTimeout(syncTimer.current)
@@ -199,21 +222,34 @@ export default function SessionShare() {
     }
   }
 
-  const joinRoom = (event: FormEvent<HTMLFormElement>) => {
+  const joinRoom = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const id = joinId.trim()
     if (!/^\d+$/.test(id)) return setError('L’identifiant du salon doit être numérique.')
+    setBusy(true)
+    setError('')
     try {
-      buildSessionApiBase(sessionHost, sessionPort)
+      const targetApiBase = buildSessionApiBase(sessionHost, sessionPort)
+      const response = await fetch(`${targetApiBase}/api/room/${encodeURIComponent(id)}/status`)
+      if (response.status === 404) {
+        setError(`Le salon #${id} n’existe pas ou est hors ligne. Vérifiez l’identifiant.`)
+        return
+      }
+      if (!response.ok) {
+        throw new Error(`Le serveur a répondu avec le statut HTTP ${response.status}.`)
+      }
       sessionStorage.setItem('mira-stream-session-host', sessionHost.trim())
       sessionStorage.setItem('mira-stream-session-port', sessionPort.trim())
       setActiveSessionHost(sessionHost.trim())
       setActiveSessionPort(sessionPort.trim())
+      navigate(`/session-share/${id}`)
     } catch (configurationError) {
-      return setError(configurationError instanceof Error ? configurationError.message : 'Adresse du serveur Session Share invalide.')
+      setError(configurationError instanceof Error
+        ? `Impossible de vérifier le salon : ${configurationError.message}. Vérifiez que le serveur et le tunnel sont accessibles.`
+        : 'Impossible de vérifier le salon. Vérifiez son adresse et le tunnel Internet.')
+    } finally {
+      setBusy(false)
     }
-    setError('')
-    navigate(`/session-share/${id}`)
   }
 
   const deleteRoom = async () => {
@@ -317,7 +353,7 @@ export default function SessionShare() {
                     </label>
                     <div className="flex gap-2 max-[500px]:flex-col">
                       <input inputMode="numeric" pattern="[0-9]+" required value={joinId} onChange={(event) => setJoinId(event.target.value)} placeholder="Identifiant du salon" className="min-w-0 flex-1 rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" />
-                      <button type="submit" className="rounded-md border border-[#343b4d] bg-[#1a1e2b] px-4 py-3 text-sm font-semibold text-white hover:border-[#ffb85c]">Rejoindre</button>
+                      <button type="submit" disabled={busy} className="rounded-md border border-[#343b4d] bg-[#1a1e2b] px-4 py-3 text-sm font-semibold text-white hover:border-[#ffb85c] disabled:cursor-wait disabled:opacity-60">{busy ? 'Vérification…' : 'Rejoindre'}</button>
                     </div>
                   </form>
                 </section>
