@@ -10,7 +10,7 @@ import (
 	sql "server/server/core/sql"
 )
 
-func RequestAddUser(cfg srv.Conf) {
+func RequestAddUser(cfg *srv.Conf) {
 	http.HandleFunc("/api/user/add/{userName}", func(w http.ResponseWriter, r *http.Request) {
 		setCORSHeaders(w, r)
 
@@ -22,7 +22,7 @@ func RequestAddUser(cfg srv.Conf) {
 		case http.MethodGet:
 			w.Header().Set("Content-Type", "application/json")
 			userName := r.PathValue("userName")
-			sql.AddUsersSQL(userName, userName)
+			sql.AddUsersSQL(userName, userName, cfg)
 			list_user := sql.GetUsers()
 			var request_list request_user
 			request_list.AllUser = list_user

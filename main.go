@@ -6,7 +6,10 @@ import (
 	"os"
 	"server/server"
 	"strings"
+	"context"
+
 	api "server/server/api"
+	sessionshare "server/server/core/sessionshare"
 	sql "server/server/core/sql"
 	cmd "server/server/terminal_cmd"
 )
@@ -14,6 +17,7 @@ import (
 func main() {
 	fmt.Println("Démarage du serveur...")
 	cfg := server.ServerStart()
+	cfg.SessionShare.Ctx, cfg.SessionShare.CancelFunction = context.WithCancel(context.Background())
 	fmt.Println("Terminal du serveur :")
 	scanner := bufio.NewScanner(os.Stdin)
 	for {
@@ -32,6 +36,7 @@ func main() {
 		}
 		// command section
 		if rep == "exit" {
+			cfg.SessionShare.CancelFunction()
 			break
 		}
 		if rep == "help" {
@@ -53,11 +58,17 @@ func main() {
 		}
 		if rep == "start" && cfg.StartStatut == 0 {
 			cfg.StartStatut = 1
-			go api.SimpleHost(cfg)
+			go api.SimpleHost(&cfg)
 			continue
 		}
 		if rep == "test" {
-			continue
+			if cfg.StartStatut == 1 {
+				sessionshare.CreateSession(cfg)
+				continue
+			} else {
+				fmt.Println("Server not start")
+				continue
+			}
 		}
 		if rep == "anime_user" {
 			if argument == "" {
@@ -71,6 +82,10 @@ func main() {
 		}
 		if rep == "all_users" {
 			sql.GetAllUsersSQL()
+			continue
+		}
+		if rep == "all_rooms" {
+			sessionshare.AllRoom(cfg)
 			continue
 		}
 		if rep == "status" {

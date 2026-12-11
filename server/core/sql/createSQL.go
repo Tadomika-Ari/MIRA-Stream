@@ -22,6 +22,7 @@ func CreateSQL() error {
             id INTEGER PRIMARY KEY,
             account TEXT NOT NULL UNIQUE,
 			description TEXT,
+			isAdmin BOOL,
 			pp TEXT,
 			nsfw BOOL
         )
