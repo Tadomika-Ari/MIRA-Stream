@@ -8,7 +8,7 @@ type UserMenuProps = {
 }
 
 export default function UserMenu({
-  name = 'Profil',
+  name = 'Profile',
   image = '',
   onChangeUser,
 }: UserMenuProps) {
@@ -41,8 +41,8 @@ export default function UserMenu({
       <button
         className="size-[34px] flex-none cursor-pointer overflow-hidden rounded-full border border-[#495063] bg-[#1d202d] text-[11px] font-bold text-[#ffca85] transition hover:border-[#ffba62] hover:shadow-[0_0_0_4px_rgba(255,186,98,.1)]"
         type="button"
-        title="Ouvrir le profil"
-        aria-label={`Ouvrir le profil de ${name}`}
+        title="Open profile"
+        aria-label={`Open profile for ${name}`}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -56,17 +56,17 @@ export default function UserMenu({
             </div>
             <div className="min-w-0">
               <p className="truncate font-['Space_Grotesk'] text-sm font-semibold text-white">{name}</p>
-              <p className="mt-1 text-[10px] tracking-[.08em] text-[#777f92]">PROFIL ACTIF</p>
+              <p className="mt-1 text-[10px] tracking-[.08em] text-[#777f92]">ACTIVE PROFILE</p>
             </div>
           </div>
           <div className="p-1.5">
             <button className="flex w-full cursor-pointer items-center gap-3 rounded-[5px] border-0 bg-transparent px-3 py-[11px] text-left text-xs text-[#c8cbd3] hover:bg-[#1d2230] hover:text-white" type="button" onClick={() => handleAction(onChangeUser)}>
               <span className="w-4 text-center text-base text-[#ffba62]" aria-hidden="true">⇄</span>
-              Changer de compte
+              Switch account
             </button>
             <button className="flex w-full cursor-pointer items-center gap-3 rounded-[5px] border-0 bg-transparent px-3 py-[11px] text-left text-xs text-[#c8cbd3] hover:bg-[#1d2230] hover:text-white" type="button" onClick={openUserProfilDrawer}>
               <span className="w-4 text-center text-base text-[#ffba62]" aria-hidden="true">⚙</span>
-              Paramètres du compte
+              Account settings
             </button>
           </div>
         </div>

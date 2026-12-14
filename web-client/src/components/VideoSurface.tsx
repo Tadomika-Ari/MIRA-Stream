@@ -51,7 +51,7 @@ export default function VideoSurface({ src, autoplay = true, onPlaybackAction, o
         preload="metadata"
         onError={() => setPlaybackError(true)}
       />
-      {playbackError && <p role="alert" className="m-0 border-t border-white/10 bg-[#211b14] px-4 py-3 text-xs leading-5 text-[#ffca82]">Impossible de lire cet épisode. Vérifiez que le fichier est accessible et que son format est pris en charge par le navigateur (MP4/H.264 recommandé).</p>}
+      {playbackError && <p role="alert" className="m-0 border-t border-white/10 bg-[#211b14] px-4 py-3 text-xs leading-5 text-[#ffca82]">Unable to play this episode. Check that the file is accessible and that its format is supported by your browser (MP4/H.264 recommended).</p>}
     </div>
   )
 }

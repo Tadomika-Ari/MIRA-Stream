@@ -23,10 +23,10 @@ type UserSelectionProps = {
 }
 
 const defaultProfiles: UserProfile[] = [
-  { id: 'mira', name: 'Mira', initials: 'M', accent: 'from-[#ffcf83] via-[#d8794d] to-[#542e46]', description: 'Bibliothèque principale' },
-  { id: 'alex', name: 'Alex', initials: 'A', accent: 'from-[#87b9bd] via-[#416b85] to-[#202b4d]', description: 'Profil personnel' },
-  { id: 'sofia', name: 'Sofia', initials: 'S', accent: 'from-[#dca4bb] via-[#8e577e] to-[#382942]', description: 'Profil personnel' },
-  { id: 'kids', name: 'Kids', initials: 'K', accent: 'from-[#f2c56f] via-[#d07a54] to-[#633c38]', description: 'Profil enfant' },
+  { id: 'mira', name: 'Mira', initials: 'M', accent: 'from-[#ffcf83] via-[#d8794d] to-[#542e46]', description: 'Main library' },
+  { id: 'alex', name: 'Alex', initials: 'A', accent: 'from-[#87b9bd] via-[#416b85] to-[#202b4d]', description: 'Personal profile' },
+  { id: 'sofia', name: 'Sofia', initials: 'S', accent: 'from-[#dca4bb] via-[#8e577e] to-[#382942]', description: 'Personal profile' },
+  { id: 'kids', name: 'Kids', initials: 'K', accent: 'from-[#f2c56f] via-[#d07a54] to-[#633c38]', description: 'Child profile' },
 ]
 
 async function getAllUser(): Promise<UserReceiveInfo[]> {
@@ -36,7 +36,7 @@ async function getAllUser(): Promise<UserReceiveInfo[]> {
     const data = await res.json()
     return data?.all_user ?? []
   } catch (err) {
-    console.error('Erreur requête:', err)
+    console.error('Request error:', err)
     return []
   }
 }
@@ -47,7 +47,7 @@ async function deleteUser(profileId: string): Promise<boolean> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return true
   } catch (err) {
-    console.error('Erreur requête:', err)
+    console.error('Request error:', err)
     return false
   }
 }
@@ -110,8 +110,8 @@ export default function UserSelection({ profiles, onSelect }: UserSelectionProps
         <div className="mira-fade-up mb-12">
           <div className="mx-auto mb-7 grid size-11 place-items-center rounded-[12px] bg-[#ffba62] font-['Space_Grotesk'] text-2xl font-bold text-[#19130b] shadow-[0_8px_30px_rgba(255,186,98,.18)]">M</div>
           <p className="mb-3 font-['Space_Grotesk'] text-[10px] font-bold tracking-[.28em] text-[#ffba62]">MIRA STREAM</p>
-          <h1 className="font-['Space_Grotesk'] text-[clamp(30px,5vw,52px)] font-semibold tracking-[-.04em] text-white">Qui regarde ce soir ?</h1>
-          <p className="mt-3 text-sm text-[#7d8497]">Choisissez votre profil pour continuer.</p>
+          <h1 className="font-['Space_Grotesk'] text-[clamp(30px,5vw,52px)] font-semibold tracking-[-.04em] text-white">Who's watching tonight?</h1>
+          <p className="mt-3 text-sm text-[#7d8497]">Choose your profile to continue.</p>
         </div>
 
         <div className="flex flex-wrap justify-center gap-x-7 gap-y-9">
@@ -144,8 +144,8 @@ export default function UserSelection({ profiles, onSelect }: UserSelectionProps
           <div className="relative">
             <button type="button" className="mira-fade-up group flex w-[150px] cursor-pointer flex-col items-center border-0 bg-transparent text-center" style={{ animationDelay: `${140 + loadedProfiles.length * 75}ms` }} onClick={() => setAddUserDrawerOpen(true)}>
               <span className="grid size-[142px] place-items-center rounded-[9px] border border-dashed border-[#3b4254] bg-[#111521] text-[42px] font-light text-[#7b8395] transition group-hover:border-[#ffba62] group-hover:text-[#ffba62]">+</span>
-              <strong className="mt-4 font-['Space_Grotesk'] text-[15px] font-medium text-[#9399a8] transition group-hover:text-[#ffba62]">Ajouter un profil</strong>
-              <span className="mt-1 text-[10px] text-[#5f677a]">Bientôt disponible</span>
+              <strong className="mt-4 font-['Space_Grotesk'] text-[15px] font-medium text-[#9399a8] transition group-hover:text-[#ffba62]">Add a profile</strong>
+              <span className="mt-1 text-[10px] text-[#5f677a]">Coming soon</span>
             </button>
             {addUserDrawerOpen && (
               <AddUserMenu
@@ -168,10 +168,10 @@ export default function UserSelection({ profiles, onSelect }: UserSelectionProps
           className={`fixed bottom-6 right-6 z-10 inline-flex cursor-pointer items-center gap-2 rounded-[5px] border px-3 py-2 text-xs font-medium transition ${deleteMode ? 'border-[#f27d7d] bg-[#f27d7d]/10 text-[#f27d7d]' : 'border-[#343b4d] bg-[#111521] text-[#9ba2b2] hover:border-[#f27d7d] hover:text-[#f27d7d]'}`}
         >
           <span aria-hidden="true">{deleteMode ? '×' : '−'}</span>
-          {deleteMode ? 'Quitter le mode suppression' : 'Supprimer un profil'}
+          {deleteMode ? 'Exit delete mode' : 'Delete a profile'}
         </button>
 
-        <p className="mt-16 font-['Space_Grotesk'] text-[9px] tracking-[.2em] text-[#424958]">VOTRE SERVEUR · VOS PROFILS</p>
+        <p className="mt-16 font-['Space_Grotesk'] text-[9px] tracking-[.2em] text-[#424958]">YOUR SERVER · YOUR PROFILES</p>
       </section>
     </main>
   )
