@@ -17,8 +17,21 @@ function readProfile(): UserProfile | null {
   }
 }
 
-function getWebSocketBase() {
-  return getApiBase().replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:')
+function buildSessionApiBase(host: string, port: string) {
+  const trimmedHost = host.trim()
+  if (!trimmedHost) return getApiBase()
+
+  const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:'
+  const address = /^https?:\/\//i.test(trimmedHost) ? trimmedHost : `${protocol}//${trimmedHost}`
+  const url = new URL(address)
+  const trimmedPort = port.trim()
+  if (trimmedPort) {
+    if (!/^\d+$/.test(trimmedPort) || Number(trimmedPort) < 1 || Number(trimmedPort) > 65535) {
+      throw new Error('Le port doit être un nombre compris entre 1 et 65535.')
+    }
+    url.port = trimmedPort
+  }
+  return url.toString().replace(/\/$/, '')
 }
 
 function getEpisodes(items: LibraryItem[]): Episode[] {
@@ -38,23 +51,29 @@ export default function SessionShare() {
   const [roomName, setRoomName] = useState('')
   const [maxPlace, setMaxPlace] = useState(2)
   const [joinId, setJoinId] = useState('')
+  const [sessionHost, setSessionHost] = useState(() => sessionStorage.getItem('mira-stream-session-host') || '')
+  const [sessionPort, setSessionPort] = useState(() => sessionStorage.getItem('mira-stream-session-port') || '')
+  const [activeSessionHost, setActiveSessionHost] = useState(() => sessionStorage.getItem('mira-stream-session-host') || '')
+  const [activeSessionPort, setActiveSessionPort] = useState(() => sessionStorage.getItem('mira-stream-session-port') || '')
   const [loadingLibrary, setLoadingLibrary] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [roomInfo, setRoomInfo] = useState<RoomInfo | null>(null)
   const socketRef = useRef<WebSocket | null>(null)
+  const socketTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const playerRef = useRef<PlyrController | null>(null)
   const applyingRemote = useRef(false)
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const episodes = useMemo(() => getEpisodes(library), [library])
   const selectedFile = searchParams.get('file') || ''
-  const videoSrc = selectedFile ? `${getApiBase()}/api/video/${encodeURIComponent(selectedFile)}` : ''
+  const sessionApiBase = useMemo(() => buildSessionApiBase(activeSessionHost, activeSessionPort), [activeSessionHost, activeSessionPort])
+  const videoSrc = selectedFile ? `${sessionApiBase}/api/video/${encodeURIComponent(selectedFile)}` : ''
 
   useEffect(() => {
     let active = true
-    fetch(`${getApiBase()}/biblio`)
+    fetch(`${sessionApiBase}/biblio`)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         return response.json()
@@ -69,7 +88,7 @@ export default function SessionShare() {
         if (active) setLoadingLibrary(false)
       })
     return () => { active = false }
-  }, [])
+  }, [sessionApiBase])
 
   useEffect(() => {
     if (!roomId) {
@@ -79,14 +98,48 @@ export default function SessionShare() {
     let active = true
     setStatus('connecting')
     setError('')
-    const socket = new WebSocket(`${getWebSocketBase()}/api/sessionshare/${encodeURIComponent(roomId)}/control`)
+    const socket = new WebSocket(`${sessionApiBase.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:')}/api/sessionshare/${encodeURIComponent(roomId)}/control`)
     socketRef.current = socket
-    socket.onopen = () => { if (active) setStatus('connected') }
-    socket.onclose = () => { if (active) setStatus('disconnected') }
-    socket.onerror = () => { if (active) setStatus('error') }
+    socketTimeoutRef.current = setTimeout(() => {
+      if (!active || socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CLOSED) return
+      setStatus('error')
+      setError('Le salon est hors ligne ou inaccessible. Vérifiez l’URL, le port et le tunnel Internet, puis réessayez.')
+      socket.close()
+    }, 8000)
+    socket.onopen = () => {
+      if (socketTimeoutRef.current) clearTimeout(socketTimeoutRef.current)
+      if (active) setStatus('connected')
+    }
+    socket.onclose = () => {
+      if (socketTimeoutRef.current) clearTimeout(socketTimeoutRef.current)
+      if (active) {
+        setStatus('disconnected')
+        setError('Le salon est hors ligne ou la connexion a été interrompue. Vérifiez l’URL, le port et le tunnel Internet.')
+      }
+    }
+    socket.onerror = () => {
+      if (socketTimeoutRef.current) clearTimeout(socketTimeoutRef.current)
+      if (active) {
+        setStatus('error')
+        setError('Impossible de joindre le salon. Il est peut-être hors ligne : vérifiez l’URL, le port et le tunnel Internet.')
+      }
+    }
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data)
+        if (message.action === 'source' && typeof message.source === 'string') {
+          const currentFile = new URLSearchParams(window.location.search).get('file') || ''
+          if (message.source !== currentFile) {
+            playerRef.current?.pause()
+            setSearchParams((current) => {
+              const next = new URLSearchParams(current)
+              if (message.source) next.set('file', message.source)
+              else next.delete('file')
+              return next
+            }, { replace: true })
+          }
+          return
+        }
         const player = playerRef.current
         if (!player || typeof message.time !== 'number') return
         applyingRemote.current = true
@@ -101,12 +154,13 @@ export default function SessionShare() {
     }
     return () => {
       active = false
+      if (socketTimeoutRef.current) clearTimeout(socketTimeoutRef.current)
       socket.close()
       if (socketRef.current === socket) socketRef.current = null
       if (syncTimer.current) clearTimeout(syncTimer.current)
       applyingRemote.current = false
     }
-  }, [roomId])
+  }, [roomId, sessionApiBase])
 
   useEffect(() => {
     if (!roomId) return
@@ -122,8 +176,9 @@ export default function SessionShare() {
     if (applyingRemote.current) return
     const socket = socketRef.current
     if (!socket || socket.readyState !== WebSocket.OPEN) return
-    socket.send(JSON.stringify({ action, time }))
-  }, [])
+    const source = selectedFile
+    socket.send(JSON.stringify({ action, time, source }))
+  }, [selectedFile])
 
   const handlePlayer = useCallback((player: PlyrController | null) => {
     playerRef.current = player
@@ -134,6 +189,11 @@ export default function SessionShare() {
     if (path) next.set('file', path)
     else next.delete('file')
     setSearchParams(next, { replace: Boolean(roomId) })
+
+    const socket = socketRef.current
+    if (roomId && socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ action: 'source', source: path }))
+    }
   }
 
   const createRoom = async (event: FormEvent<HTMLFormElement>) => {
@@ -143,7 +203,7 @@ export default function SessionShare() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(`${getApiBase()}/api/room/create`, {
+      const response = await fetch(`${sessionApiBase}/api/room/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomname: roomName.trim(), user: profile.name, maxplace: maxPlace }),
@@ -162,12 +222,34 @@ export default function SessionShare() {
     }
   }
 
-  const joinRoom = (event: FormEvent<HTMLFormElement>) => {
+  const joinRoom = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const id = joinId.trim()
-    if (!/^\d+$/.test(id)) return setError('The room ID must be numeric.')
+    if (!/^\d+$/.test(id)) return setError('L’identifiant du salon doit être numérique.')
+    setBusy(true)
     setError('')
-    navigate(`/session-share/${id}`)
+    try {
+      const targetApiBase = buildSessionApiBase(sessionHost, sessionPort)
+      const response = await fetch(`${targetApiBase}/api/room/${encodeURIComponent(id)}/status`)
+      if (response.status === 404) {
+        setError(`Le salon #${id} n’existe pas ou est hors ligne. Vérifiez l’identifiant.`)
+        return
+      }
+      if (!response.ok) {
+        throw new Error(`Le serveur a répondu avec le statut HTTP ${response.status}.`)
+      }
+      sessionStorage.setItem('mira-stream-session-host', sessionHost.trim())
+      sessionStorage.setItem('mira-stream-session-port', sessionPort.trim())
+      setActiveSessionHost(sessionHost.trim())
+      setActiveSessionPort(sessionPort.trim())
+      navigate(`/session-share/${id}`)
+    } catch (configurationError) {
+      setError(configurationError instanceof Error
+        ? `Impossible de vérifier le salon : ${configurationError.message}. Vérifiez que le serveur et le tunnel sont accessibles.`
+        : 'Impossible de vérifier le salon. Vérifiez son adresse et le tunnel Internet.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const deleteRoom = async () => {
@@ -175,7 +257,7 @@ export default function SessionShare() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(`${getApiBase()}/api/room/delete`, {
+      const response = await fetch(`${sessionApiBase}/api/room/delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user: profile.name, roomid: Number(roomId) }),
@@ -260,8 +342,20 @@ export default function SessionShare() {
 
               <div className="grid content-start gap-5">
                 <section className="rounded-xl border border-[#252b3b] bg-[#111521] p-6 max-[560px]:p-4">
-                  <p className="mb-2 text-[10px] font-bold tracking-[.2em] text-[#9fa9c0]">ALREADY INVITED?</p><h3 className="m-0 font-['Space_Grotesk'] text-xl font-semibold text-white">Join a room</h3>
-                  <form className="mt-5 flex gap-2 max-[500px]:flex-col" onSubmit={joinRoom}><input inputMode="numeric" pattern="[0-9]+" required value={joinId} onChange={(event) => setJoinId(event.target.value)} placeholder="Room ID" className="min-w-0 flex-1 rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" /><button type="submit" className="rounded-md border border-[#343b4d] bg-[#1a1e2b] px-4 py-3 text-sm font-semibold text-white hover:border-[#ffb85c]">Join</button></form>
+                  <p className="mb-2 text-[10px] font-bold tracking-[.2em] text-[#9fa9c0]">DÉJÀ INVITÉ ?</p><h3 className="m-0 font-['Space_Grotesk'] text-xl font-semibold text-white">Rejoindre un salon</h3>
+                  <p className="mt-2 text-xs leading-5 text-[#8990a1]">URL et port facultatifs : laissez-les vides pour utiliser le serveur sélectionné sur l’accueil. Ce réglage ne change pas le serveur des autres pages.</p>
+                  <form className="mt-5 grid gap-3" onSubmit={joinRoom}>
+                    <label className="grid gap-1.5 text-xs text-[#b8bdca]">URL ou hôte du serveur de salon
+                      <input value={sessionHost} onChange={(event) => setSessionHost(event.target.value)} placeholder="https://mon-ami.example ou bore.pub" className="min-w-0 rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" />
+                    </label>
+                    <label className="grid max-w-[180px] gap-1.5 text-xs text-[#b8bdca]">Port (optionnel)
+                      <input inputMode="numeric" value={sessionPort} onChange={(event) => setSessionPort(event.target.value)} placeholder="8000" className="rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" />
+                    </label>
+                    <div className="flex gap-2 max-[500px]:flex-col">
+                      <input inputMode="numeric" pattern="[0-9]+" required value={joinId} onChange={(event) => setJoinId(event.target.value)} placeholder="Identifiant du salon" className="min-w-0 flex-1 rounded-md border border-[#303648] bg-[#0c0f18] px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#555d70] focus:border-[#ffb85c]" />
+                      <button type="submit" disabled={busy} className="rounded-md border border-[#343b4d] bg-[#1a1e2b] px-4 py-3 text-sm font-semibold text-white hover:border-[#ffb85c] disabled:cursor-wait disabled:opacity-60">{busy ? 'Vérification…' : 'Rejoindre'}</button>
+                    </div>
+                  </form>
                 </section>
                 <section className="rounded-xl border border-[#463b28] bg-[#211b14] p-5 text-xs leading-[1.7] text-[#c2b59f]"><strong className="block text-[#ffca82]">Good to know</strong><p className="mb-0 mt-2">Rooms and playback controls depend on the configured MIRA server. Access over the internet also requires an active tunnel and a server capable of relaying commands between participants.</p></section>
               </div>
