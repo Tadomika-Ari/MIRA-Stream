@@ -28,12 +28,13 @@ func GetAllUsersSQL() error {
 		var id int
 		var account string
 		var description string
+		var isAdmin bool
 		var pp string
 		var nsfw bool
-		if err := rows.Scan(&id, &account, &description, &pp, &nsfw); err != nil {
+		if err := rows.Scan(&id, &account, &isAdmin, &description, &pp, &nsfw); err != nil {
 			return err
 		}
-		println(id, account, description, pp, nsfw)
+		println(id, account, description, isAdmin, pp, nsfw)
 	}
 	return rows.Err()
 }

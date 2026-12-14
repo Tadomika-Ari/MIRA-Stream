@@ -6,7 +6,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-func InitUsersSQL(name string, password string, description string, pp string, nsfw bool) error {
+func InitUsersSQL(name string, password string, description string, isAdmin bool, pp string, nsfw bool) error {
 	path, err := GetDatabasePath()
 	if err != nil {
 		fmt.Println("ERROR with get database path ")
@@ -18,8 +18,8 @@ func InitUsersSQL(name string, password string, description string, pp string, n
 	}
 	defer db.Close()
 	_, err = db.Exec(`
-		INSERT OR IGNORE INTO users (account, description, pp, nsfw)
-		VALUES (?, ?, ?, ?)
-	`, name, description, pp, nsfw)
+		INSERT OR IGNORE INTO users (account, description, isAdmin, pp, nsfw)
+		VALUES (?, ?, ?, ?, ?)
+	`, name, description, isAdmin, pp, nsfw)
 	return err
 }

@@ -1,20 +1,27 @@
 [server]
-port = 8000
-host = "localhost"
-database = "database/database.db"
+  port = 8000
+  host = "localhost"
+  database = "database/database.db"
 
 [folder]
-video_f = "test-folder"
-webtoon_f = "test"
+  video_f = "test-folder"
+  webtoon_f = "test"
+
+[sessionshare]
+  on_internet = false
 
 [management]
-[[management.users]]
-name = "admin"
-description = "profil admin"
-pp = "config/users/tea-girl.png"
-nsfw = true
-[[management.users]]
-name = "toto"
-description = "juste toto"
-pp = "default"
-nsfw = false
+
+  [[management.users]]
+    name = "admin"
+    description = "profil admin"
+    is_admin = true
+    pp = "config/users/tea-girl.png"
+    nsfw = true
+
+  [[management.users]]
+    name = "toto"
+    description = "juste toto"
+    is_admin = false
+    pp = "default"
+    nsfw = false

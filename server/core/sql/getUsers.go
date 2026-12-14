@@ -33,15 +33,17 @@ func GetUsers() []UserConfig {
 		var id int
 		var account string
 		var description string
+		var isAdmin bool
 		var pp string
 		var nsfw bool
 		var tmp UserConfig
-		if err := rows.Scan(&id, &account, &description, &pp, &nsfw); err != nil {
+		if err := rows.Scan(&id, &account, &description, &isAdmin, &pp, &nsfw); err != nil {
 			fmt.Println("ERROR DEBUG 4")
 			return nil
 		}
 		tmp.Name = account
 		tmp.Description = description
+		tmp.IsAdmin = isAdmin
 		tmp.PP = pp
 		tmp.NSFW = nsfw
 

@@ -7,6 +7,7 @@ import (
 type UserConfig struct {
 	Name        string `toml:"name" json:"name"`
 	Description string `toml:"description" json:"description"`
+	IsAdmin 	bool   `toml:"is_admin" json:"is_admin"`
 	PP          string `toml:"pp" json:"pp"`
 	NSFW        bool   `toml:"nsfw" json:"nsfw"`
 }
