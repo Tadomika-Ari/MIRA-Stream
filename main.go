@@ -12,6 +12,7 @@ import (
 	sessionshare "server/server/core/sessionshare"
 	sql "server/server/core/sql"
 	cmd "server/server/terminal_cmd"
+	downloader "server/server/core/downloader"
 )
 
 func main() {
@@ -62,13 +63,10 @@ func main() {
 			continue
 		}
 		if rep == "test" {
-			if cfg.StartStatut == 1 {
-				sessionshare.CreateSession(cfg)
-				continue
-			} else {
-				fmt.Println("Server not start")
-				continue
+			if err := downloader.DownloadEpisode("https://anime-sama.to/catalogue/evangelion/saison1/vostfr/episodes.js"); err != nil {
+				fmt.Printf("Episode request failed: %v\n", err)
 			}
+			continue
 		}
 		if rep == "anime_user" {
 			if argument == "" {
