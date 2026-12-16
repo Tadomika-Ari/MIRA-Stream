@@ -4,17 +4,20 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"strings"
+	"time"
 )
 
 func DownloadEpisode(animeUrlRequest string) error {
 	fmt.Println("Download Episode")
-	req, err := http.NewRequest("GET", animeUrlRequest, nil)
+	jar, err := cookiejar.New(nil)
+	Client := &http.Client{Jar: jar, Timeout: 15 * time.Second}
 	if err != nil {
-		return fmt.Errorf("create episode request: %w", err)
+		fmt.Println("Error cookiejar")
+		return err
 	}
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := Client.Get(animeUrlRequest)
 	if err != nil {
 		return fmt.Errorf("request episode page: %w", err)
 	}
