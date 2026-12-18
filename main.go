@@ -63,7 +63,7 @@ func main() {
 			continue
 		}
 		if rep == "test" {
-			if err := downloader.DownloadEpisode("https://anime-sama.to/catalogue/evangelion/saison1/vostfr/episodes.js"); err != nil {
+			if err := downloader.DownloadEpisode("https://anime-sama.tv/catalogue/evangelion/saison1/vostfr/"); err != nil {
 				fmt.Printf("Episode request failed: %v\n", err)
 			}
 			continue
