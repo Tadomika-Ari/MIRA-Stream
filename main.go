@@ -68,6 +68,13 @@ func main() {
 			}
 			continue
 		}
+		if rep == "test2" {
+			if err := downloader.Get_link(); err != nil {
+				fmt.Println(err)
+				return
+			}
+			continue
+		}
 		if rep == "anime_user" {
 			if argument == "" {
 				fmt.Println("No argument")
