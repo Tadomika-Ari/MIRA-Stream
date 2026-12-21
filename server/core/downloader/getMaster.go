@@ -60,6 +60,7 @@ func GetMaster() error {
 					return fmt.Errorf("error navigation : %w", err)
 				}
 			}
+			downloadFile(u)
 			return nil
 		case err := <-taskDone:
 			taskDone = nil
