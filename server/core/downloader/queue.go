@@ -21,7 +21,7 @@ func Queuedowloader(queue queuedowloader) error {
 		if animeRequest.Name == "" || animeRequest.Type == "" {
 			fmt.Println("Information in anime Request are nil. Error can be appaer")
 		}
-		err := DownloadEpisode(animeRequest.Url)
+		err := GetEpisodeLink(animeRequest.Url)
 		if err != nil {
 			fmt.Println("Error with anime downloder, download pass")
 		}

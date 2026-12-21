@@ -17,8 +17,8 @@ type u struct {
 	Erreur string `json:"erreur"`
 }
 
-func DownloadEpisode(animeUrlRequest string) error {
-	fmt.Println("Download Episode")
+func GetEpisodeLink(animeUrlRequest string) error {
+	fmt.Println("Get Episode Link")
 	jar, err := cookiejar.New(nil)
 	Client := &http.Client{Jar: jar, Timeout: 15 * time.Second}
 	if err != nil {
