@@ -6,26 +6,21 @@ import (
 	"errors"
 )
 
-func Queuedowloader(queue queuedowloader) error {
+func Queuedowloader(queue queuedowloader, url string) error {
 	fmt.Println("QueueDownloader")
 	currentTime := time.Now()
 	fmt.Println(currentTime)
-	if queue.Queue == nil {
+	if queue.AnimeName == "" {
 		return errors.New("No order in queue")
 	}
-	for _, animeRequest := range queue.Queue {
-		if animeRequest.Url == "" {
-			fmt.Println("Anime url get is nil. Download pass")
-			continue
-		}
-		if animeRequest.Name == "" || animeRequest.Type == "" {
-			fmt.Println("Information in anime Request are nil. Error can be appaer")
-		}
-		err := GetEpisodeLink(animeRequest.Url)
-		if err != nil {
-			fmt.Println("Error with anime downloder, download pass")
-		}
-
+	if url == "" {
+		fmt.Println("Anime url get is nil. Download pass")
+		return errors.New("error 5")
 	}
+	list, err := GetEpisodeLink(url, queue)
+	if err != nil {
+		fmt.Println("Error with anime downloder, download pass")
+	}
+	fmt.Println(list)
 	return nil
 }

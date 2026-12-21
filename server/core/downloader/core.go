@@ -7,15 +7,24 @@ import (
 type downloader struct {
 	Name string
 	Type string
+	Episode int
+	Season int
 	Url string
 }
 
 type queuedowloader struct {
+	AnimeName string
 	Queue []downloader
 }
 
-func dowloader() {
-	fmt.Println("Downloader")
-	var queue queuedowloader
-	Queuedowloader(queue)
+func RequestDownloadSeason(nameAnime string) error {
+	fmt.Println("Request : ", nameAnime)
+	url := "https://anime-sama.tv/catalogue/evangelion/saison1/vostfr/"
+	var onQueue queuedowloader
+	onQueue.AnimeName = nameAnime
+	err := Queuedowloader(onQueue, url)
+	if err != nil {
+		return err
+	}
+	return nil
 }
