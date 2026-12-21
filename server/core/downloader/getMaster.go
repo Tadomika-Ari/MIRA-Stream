@@ -8,13 +8,14 @@ import (
 	"strings"
 	"time"
 
+	core "server/server/core"
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 )
 
-func GetMaster(url string) error {
-	page := url
+func GetMaster(episode downloader, cfg core.Conf) error {
+	page := episode.Url
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.Flag("disable-features", "IsolateOrigins,site-per-process"),
 		chromedp.Flag("autoplay-policy", "no-user-gesture-required"),
@@ -60,7 +61,7 @@ func GetMaster(url string) error {
 					return fmt.Errorf("error navigation : %w", err)
 				}
 			}
-			downloadFile(u)
+			DownloadFile(u, episode, cfg)
 			return nil
 		case err := <-taskDone:
 			taskDone = nil

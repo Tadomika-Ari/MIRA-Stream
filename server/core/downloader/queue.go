@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+
+	core "server/server/core"
 )
 
-func Queuedowloader(queue queuedowloader, url string) error {
+func Queuedowloader(queue queuedowloader, url string, cfg core.Conf) error {
 	fmt.Println("QueueDownloader")
 	if queue.AnimeName == "" {
 		return errors.New("No order in queue")
@@ -31,7 +33,7 @@ func Queuedowloader(queue queuedowloader, url string) error {
 	}
 	fmt.Println(list)
 	for _, episode := range list.Queue {
-		GetMaster(episode.Url)
+		GetMaster(episode, cfg)
 	}
 	return nil
 }

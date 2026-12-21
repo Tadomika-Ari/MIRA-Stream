@@ -69,7 +69,7 @@ func main() {
 			continue
 		}
 		if rep == "test2" {
-			if err := downloader.RequestDownloadSeason("evangelion"); err != nil {
+			if err := downloader.RequestDownloadSeason("evangelion", cfg); err != nil {
 				fmt.Println(err)
 				return
 			}
