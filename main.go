@@ -69,13 +69,6 @@ func main() {
 			continue
 		}
 		if rep == "test2" {
-			if err := downloader.GetMaster(); err != nil {
-				fmt.Println(err)
-				return
-			}
-			continue
-		}
-		if rep == "test3" {
 			if err := downloader.RequestDownloadSeason("evangelion"); err != nil {
 				fmt.Println(err)
 				return

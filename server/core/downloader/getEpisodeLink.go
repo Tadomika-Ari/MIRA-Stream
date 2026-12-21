@@ -17,7 +17,7 @@ type u struct {
 	Erreur string `json:"erreur"`
 }
 
-func GetEpisodeLink(animeUrlRequest string, queueRequest queuedowloader) (queuedowloader, error) {
+func GetEpisodeLink(animeUrlRequest string, queueRequest queuedowloader, season int, language string) (queuedowloader, error) {
 	fmt.Println("Get Episode Link")
 	jar, err := cookiejar.New(nil)
 	Client := &http.Client{Jar: jar, Timeout: 15 * time.Second}
@@ -49,7 +49,8 @@ func GetEpisodeLink(animeUrlRequest string, queueRequest queuedowloader) (queued
 	}
 	episodeIDs := regexp.MustCompile(`["']lien:([^"']+)["']`).FindAllStringSubmatch(eps1Match[1], -1)
 	fmt.Printf("Episode page responded with %s\n", resp.Status)
-	fmt.Println(jeton, eps1Match[1])
+	nb := len(episodeIDs)
+	fmt.Println("nb episode : ", nb)
 	for i, episode := range episodeIDs {
 		id := episode[1]
 		baseURL := "https://anime-sama.tv/api/lien.php"
@@ -57,7 +58,6 @@ func GetEpisodeLink(animeUrlRequest string, queueRequest queuedowloader) (queued
 		params.Add("j", jeton)
 		params.Add("l", id)
 		baseURL += "?" + params.Encode()
-		fmt.Println(baseURL)
 		req, _ := http.NewRequest("GET", baseURL, nil)
 		resp, err := Client.Do(req)
 		if err != nil {
@@ -67,16 +67,14 @@ func GetEpisodeLink(animeUrlRequest string, queueRequest queuedowloader) (queued
 		resp.Body.Close()
 		var link u
 		err = json.Unmarshal(body, &link)
-		fmt.Println("DEBUG : ", link.U)
-		
 		var tmp downloader
 		tmp.Name = queueRequest.AnimeName
 		tmp.Type = "anime"
-		tmp.Episode = i
-		tmp.Season = 1
+		tmp.Episode = i + 1
+		tmp.Season = season
+		tmp.Language = language
 		tmp.Url = link.U
 		queueRequest.Queue = append(queueRequest.Queue, tmp)
-
 		time.Sleep(2 * time.Second)
 	}
 	return queueRequest, nil

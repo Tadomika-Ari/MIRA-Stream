@@ -13,8 +13,8 @@ import (
 	"github.com/chromedp/chromedp"
 )
 
-func GetMaster() error {
-	page := "https://ansembed.net/embed-g4vqgsfnxse2.html"
+func GetMaster(url string) error {
+	page := url
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.Flag("disable-features", "IsolateOrigins,site-per-process"),
 		chromedp.Flag("autoplay-policy", "no-user-gesture-required"),

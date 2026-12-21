@@ -9,6 +9,7 @@ type downloader struct {
 	Type string
 	Episode int
 	Season int
+	Language string
 	Url string
 }
 
