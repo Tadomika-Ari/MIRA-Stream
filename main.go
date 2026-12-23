@@ -66,6 +66,7 @@ func main() {
 			//if err := downloader.GetEpisodeLink("https://anime-sama.tv/catalogue/evangelion/saison1/vostfr/"); err != nil {
 			//	fmt.Printf("Episode request failed: %v\n", err)
 			//}
+			downloader.GetCatalogue("frieren")
 			continue
 		}
 		if rep == "test2" {
