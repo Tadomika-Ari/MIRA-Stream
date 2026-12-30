@@ -1,3 +1,4 @@
+// check github downloader for example
 package downloader
 
 import (
@@ -13,12 +14,11 @@ import (
 	"time"
 )
 
-var (
-	catalogueAnchorPattern = regexp.MustCompile(`(?is)<a\b([^>]*)>(.*?)</a\s*>`)
-	catalogueHrefPattern   = regexp.MustCompile(`(?is)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
-	catalogueTagPattern    = regexp.MustCompile(`(?s)<[^>]*>`)
-	catalogueSlugPattern   = regexp.MustCompile(`^/catalogue/([^/]+)/?$`)
-)
+var	catalogueAnchorPattern = regexp.MustCompile(`(?is)<a\b([^>]*)>(.*?)</a\s*>`)
+var	catalogueHrefPattern   = regexp.MustCompile(`(?is)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
+var	catalogueTagPattern    = regexp.MustCompile(`(?s)<[^>]*>`)
+var	catalogueSlugPattern   = regexp.MustCompile(`^/catalogue/([^/]+)/?$`)
+
 
 var catalogueLabels = map[string]struct{}{
 	"Anime": {}, "Scans": {}, "Webcomic": {}, "Film": {}, "Autres": {},
