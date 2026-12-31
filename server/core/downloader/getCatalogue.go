@@ -14,18 +14,17 @@ import (
 	"time"
 )
 
-var	catalogueAnchorPattern = regexp.MustCompile(`(?is)<a\b([^>]*)>(.*?)</a\s*>`)
-var	catalogueHrefPattern   = regexp.MustCompile(`(?is)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
-var	catalogueTagPattern    = regexp.MustCompile(`(?s)<[^>]*>`)
-var	catalogueSlugPattern   = regexp.MustCompile(`^/catalogue/([^/]+)/?$`)
-
+var catalogueAnchorPattern = regexp.MustCompile(`(?is)<a\b([^>]*)>(.*?)</a\s*>`)
+var catalogueHrefPattern = regexp.MustCompile(`(?is)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
+var catalogueTagPattern = regexp.MustCompile(`(?s)<[^>]*>`)
+var catalogueSlugPattern = regexp.MustCompile(`^/catalogue/([^/]+)/?$`)
 
 var catalogueLabels = map[string]struct{}{
 	"Anime": {}, "Scans": {}, "Webcomic": {}, "Film": {}, "Autres": {},
 	"VOSTFR": {}, "VF": {}, "VASTFR": {}, "VCN": {},
 }
 
-func GetCatalogue(search string) ([]string, error) {
+func GetCatalogue(search string, nb int) ([]string, error) {
 	links := make([]string, 0)
 	seen := make(map[string]struct{})
 	jar, err := cookiejar.New(nil)
@@ -37,7 +36,6 @@ func GetCatalogue(search string) ([]string, error) {
 	if err != nil {
 		return links, err
 	}
-
 	for page := 1; page < 500; page++ {
 		pageURL := *catalogueURL
 		query := pageURL.Query()
@@ -46,13 +44,11 @@ func GetCatalogue(search string) ([]string, error) {
 			query.Set("search", search)
 		}
 		pageURL.RawQuery = query.Encode()
-
 		req, err := http.NewRequest(http.MethodGet, pageURL.String(), nil)
 		if err != nil {
 			return links, fmt.Errorf("create catalogue request: %w", err)
 		}
 		req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0")
-
 		resp, err := client.Do(req)
 		if err != nil {
 			return links, fmt.Errorf("request catalogue page %d: %w", page, err)
@@ -65,7 +61,6 @@ func GetCatalogue(search string) ([]string, error) {
 		if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 			return links, fmt.Errorf("catalogue page %d returned HTTP %s: %s", page, resp.Status, strings.TrimSpace(string(body)))
 		}
-
 		newCount := 0
 		for _, match := range catalogueAnchorPattern.FindAllStringSubmatch(string(body), -1) {
 			hrefMatch := catalogueHrefPattern.FindStringSubmatch(match[1])
@@ -91,7 +86,6 @@ func GetCatalogue(search string) ([]string, error) {
 			links = append(links, link)
 			newCount++
 		}
-
 		if newCount == 0 {
 			break
 		}
@@ -99,8 +93,17 @@ func GetCatalogue(search string) ([]string, error) {
 			time.Sleep(time.Second)
 		}
 	}
-	fmt.Println(links)
-	return links, nil
+	if nb == -1 {
+		fmt.Println(links)
+		return links, nil
+	} else {
+		if nb < 0 || nb >= len(links) {
+			fmt.Printf("index %d out of range (catalogue has %d entries)\n", nb, len(links))
+			return links, nil
+		}
+		fmt.Println(links[nb])
+		return links, nil
+	}
 }
 
 func hasCatalogueLabel(anchorHTML string) bool {
