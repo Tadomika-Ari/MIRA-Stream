@@ -2,17 +2,18 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"os"
 	"server/server"
+	"strconv"
 	"strings"
-	"context"
 
 	api "server/server/api"
+	downloader "server/server/core/downloader"
 	sessionshare "server/server/core/sessionshare"
 	sql "server/server/core/sql"
 	cmd "server/server/terminal_cmd"
-	downloader "server/server/core/downloader"
 )
 
 func main() {
@@ -62,17 +63,44 @@ func main() {
 			go api.SimpleHost(&cfg)
 			continue
 		}
-		if rep == "test" {
+		if rep == "catalogue" {
 			//if err := downloader.GetEpisodeLink("https://anime-sama.tv/catalogue/evangelion/saison1/vostfr/"); err != nil {
 			//	fmt.Printf("Episode request failed: %v\n", err)
 			//}
-			downloader.GetCatalogue("frieren")
+			if argument == "" {
+				fmt.Println("No argument")
+			}
+			if len(args) == 2 {
+				downloader.GetCatalogue(argument, -1)
+				continue
+			}
+			nb, err := strconv.Atoi(args[2])
+			if err != nil {
+				fmt.Println("season nb error")
+				continue
+			}
+			downloader.GetCatalogue(argument, nb)
 			continue
 		}
-		if rep == "test2" {
-			if err := downloader.RequestDownloadSeason("evangelion", cfg); err != nil {
+		if rep == "download" {
+			if argument == "" || args[2] == "" {
+				fmt.Println("No argument")
+				continue
+			}
+			nb, err := strconv.Atoi(args[2])
+			if err != nil {
+				fmt.Println("season nb error")
+				continue
+			}
+			if err := downloader.RequestDownloadSeason(argument, nb, cfg); err != nil {
 				fmt.Println(err)
-				return
+			}
+			continue
+		}
+		if rep == "test3" {
+			boolean, err := downloader.PingPage("https://anime-sama.tv/catalogue/evangelion/saison1/vostfr/")
+			if err != nil {
+				fmt.Println("not found", boolean)
 			}
 			continue
 		}
