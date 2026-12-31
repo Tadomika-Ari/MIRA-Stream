@@ -28,6 +28,8 @@ func SimpleHost(cfg *srv.Conf) {
 	RequestDeleteRoom(cfg)
 	RequestCreateRoom(cfg)
 	RequestRoomStatus(cfg)
+	RequestSearch(*cfg)
+	RequestDownloadAnime(*cfg)
 
 	fmt.Println("API lancer")
 	port = ":" + fmt.Sprintf("%d", cfg.Server.Port)
